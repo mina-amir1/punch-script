@@ -6,6 +6,18 @@ cd "$(dirname "$0")/.."
 OUT=artifacts; mkdir -p "$OUT" apks/downloaded
 
 echo "==> Device"; adb devices; adb shell getprop ro.build.version.release
+# Fixed GPS position through the emulator's own GPS hardware (no mock-location app or developer option).
+if [[ -n "${LATITUDE:-}" && -n "${LONGITUDE:-}" ]]; then
+  echo "==> Location: $LATITUDE, $LONGITUDE"
+  adb shell cmd location set-location-enabled true || true
+  adb emu geo fix "$LONGITUDE" "$LATITUDE"          # note: longitude first
+  ( while true; do adb emu geo fix "$LONGITUDE" "$LATITUDE" >/dev/null 2>&1; sleep 5; done ) & geo_pid=$!
+  trap 'kill $geo_pid 2>/dev/null' EXIT
+  sleep 3
+  adb shell dumpsys location | grep -iE "last location|gps provider" -A1 | head -20 > "$OUT/location.txt" || true
+  cat "$OUT/location.txt"
+fi
+
 before=$(adb shell pm list packages -3 | tr -d '\r' | sort)
 
 # Download APKs passed as workflow input

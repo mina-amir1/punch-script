@@ -11,6 +11,14 @@ on:
         description: "Android API level"
         required: false
         default: "34"
+      latitude:
+        description: "GPS latitude, e.g. 30.0444 (blank = repo variable LATITUDE, else no fixed location)"
+        required: false
+        default: ""
+      longitude:
+        description: "GPS longitude, e.g. 31.2357 (blank = repo variable LONGITUDE)"
+        required: false
+        default: ""
       record_seconds:
         description: "Screen-record length in seconds (0 = off, max 180)"
         required: false
@@ -34,6 +42,8 @@ jobs:
         env:
           APK_URLS: ${{ inputs.apk_urls }}
           RECORD_SECONDS: ${{ inputs.record_seconds }}
+          LATITUDE: ${{ inputs.latitude || vars.LATITUDE }}
+          LONGITUDE: ${{ inputs.longitude || vars.LONGITUDE }}
         with:
           api-level: ${{ inputs.api_level || '34' }}
           arch: x86_64
