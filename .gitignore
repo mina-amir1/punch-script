@@ -1,2 +1,2 @@
-apks/**
-!apks/.gitkeep
+apks/downloaded/
+artifacts/

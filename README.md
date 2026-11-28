@@ -1,21 +1,23 @@
 # punch-script
 
-Local Android emulator setup for macOS (Apple Silicon) and a place to keep the apps to install on it.
+A free Android emulator that runs on GitHub Actions. No local install is needed.
 
-## Requirements
-- macOS on Apple Silicon, with [Homebrew](https://brew.sh)
-- About 10 GB of free disk space for the SDK and system image
+## Run it
+GitHub → **Actions** → **Android emulator** → **Run workflow**. Options:
+- `apk_urls`: direct download links to APKs, separated by spaces (optional)
+- `api_level`: Android version, default 34 (Android 14)
+- `record_seconds`: screen recording length, default 30, 0 = off
 
-## Usage
+The run boots the emulator and installs every APK in `apks/` plus any `apk_urls`. It launches each new app and runs `scripts/actions.sh` if that file exists.
+When the run finishes, download the **android-results** artifact. It holds a screenshot per app, a final screenshot, `run.mp4`, the installed package list and logcat.
+
+## Adding apps
+- Commit `.apk` files to `apks/`. GitHub limits files to 100 MB.
+- For an app split into several APKs, put its `.apk` files together in one subfolder, e.g. `apks/myapp/`.
+
+## Automation
+Create `scripts/actions.sh` with adb commands. For example:
 ```bash
-./scripts/setup-android-macos.sh   # one-time: JDK 17, SDK, emulator, arm64 system image, AVD "punch"
-./scripts/start-emulator.sh        # boot it (HEADLESS=1 for no window)
-./scripts/install-apps.sh          # install everything in ./apks
+adb shell input tap 540 1200
+adb shell input text "hello"
 ```
-
-Environment overrides: `API` (default 35), `AVD_NAME` (punch), `DEVICE` (pixel_7),
-`IMAGE_TAG` (`google_apis_playstore`; use `google_apis` for a rootable image without the Play Store), `ANDROID_HOME`.
-
-## Apps
-Drop `.apk` files into `apks/`. Put split APKs for one app together in their own subfolder.
-APK files are git-ignored.

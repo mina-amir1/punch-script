@@ -1,0 +1,52 @@
+name: Android emulator
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_urls:
+        description: "Space-separated direct download URLs of APKs to install (optional; APKs committed in apks/ are always installed)"
+        required: false
+        default: ""
+      api_level:
+        description: "Android API level"
+        required: false
+        default: "34"
+      record_seconds:
+        description: "Screen-record length in seconds (0 = off, max 180)"
+        required: false
+        default: "30"
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator, install and launch apps
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APK_URLS: ${{ inputs.apk_urls }}
+          RECORD_SECONDS: ${{ inputs.record_seconds }}
+        with:
+          api-level: ${{ inputs.api_level || '34' }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/ci-run.sh
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-results
+          path: artifacts/
+          if-no-files-found: warn
