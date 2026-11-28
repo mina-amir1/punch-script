@@ -62,6 +62,7 @@ jobs:
             if [[ -n "$url" ]]; then
               link="$url/vnc.html?autoconnect=1&resize=scale"
               echo "LIVE EMULATOR: $link"
+              printf '%s\n' "$link" > "${{ runner.temp }}/emulator-url.txt"
               {
                 echo '## Live emulator'
                 echo
@@ -77,6 +78,14 @@ jobs:
           cat /tmp/cloudflared.log
           echo "::error::Live view tunnel did not start."
           exit 1
+
+      - name: Publish live view link
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-link
+          path: ${{ runner.temp }}/emulator-url.txt
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Boot emulator and keep live view open
         uses: reactivecircus/android-emulator-runner@v2
