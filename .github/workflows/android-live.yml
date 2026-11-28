@@ -49,10 +49,38 @@ jobs:
           DISPLAY=:99 openbox >/tmp/openbox.log 2>&1 &
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
 
-      - name: Boot emulator and open live view
-        uses: reactivecircus/android-emulator-runner@v2
+      - name: Open live view
         env:
           VNC_PASSWORD: ${{ secrets.VNC_PASSWORD }}
+        run: |
+          x11vnc -display :99 -rfbport 5900 -passwd "$VNC_PASSWORD" -forever -shared -noxdamage -bg -o /tmp/x11vnc.log
+          websockify --web /usr/share/novnc 6080 localhost:5900 >/tmp/websockify.log 2>&1 &
+          ./cloudflared tunnel --no-autoupdate --url http://localhost:6080 >/tmp/cloudflared.log 2>&1 &
+
+          for _ in $(seq 1 60); do
+            url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/cloudflared.log | head -1 || true)
+            if [[ -n "$url" ]]; then
+              link="$url/vnc.html?autoconnect=1&resize=scale"
+              echo "LIVE EMULATOR: $link"
+              {
+                echo '## Live emulator'
+                echo
+                echo "[Open the emulator]($link)"
+                echo
+                echo 'Enter your VNC password. The screen may be blank until Android starts.'
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          cat /tmp/cloudflared.log
+          echo "::error::Live view tunnel did not start."
+          exit 1
+
+      - name: Boot emulator and keep live view open
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
           MINUTES: ${{ inputs.minutes }}
           APK_URLS: ${{ inputs.apk_urls }}
         with:
