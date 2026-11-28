@@ -58,6 +58,10 @@ done
 if [[ -f scripts/actions.sh ]]; then echo "==> scripts/actions.sh"; bash scripts/actions.sh || echo "!! actions.sh failed"; fi
 
 adb exec-out screencap -p > "$OUT/screen-final.png"
+if [[ -n "${LATITUDE:-}" ]]; then
+  echo "==> Location state after apps ran"
+  adb shell dumpsys location | grep -iE "last location" | sort -u | tee -a "$OUT/location.txt"
+fi
 if (( REC > 0 )); then wait "$rec_pid" 2>/dev/null; sleep 2; adb pull /sdcard/run.mp4 "$OUT/run.mp4" || true; fi
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
 echo "==> Done. New apps: ${new:-none}"
