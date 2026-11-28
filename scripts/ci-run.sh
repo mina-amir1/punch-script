@@ -20,23 +20,7 @@ fi
 
 before=$(adb shell pm list packages -3 | tr -d '\r' | sort)
 
-# Download APKs passed as workflow input
-i=0
-for u in ${APK_URLS:-}; do
-  i=$((i+1)); echo "==> Downloading $u"
-  curl -fsSL "$u" -o "apks/downloaded/app$i.apk" || echo "!! download failed: $u"
-done
-
-# Install: single APKs in apks/ (and apks/downloaded/), split APKs as one folder per app
-shopt -s nullglob
-for f in apks/*.apk apks/downloaded/*.apk; do
-  echo "==> install $f"; adb install -r -g "$f" || echo "!! install failed: $f"
-done
-for d in apks/*/; do
-  [[ "$d" == "apks/downloaded/" ]] && continue
-  parts=("$d"*.apk); [[ ${#parts[@]} -eq 0 ]] && continue
-  echo "==> install-multiple $d"; adb install-multiple -r -g "${parts[@]}" || echo "!! install failed: $d"
-done
+bash scripts/install-apks.sh
 
 after=$(adb shell pm list packages -3 | tr -d '\r' | sort)
 new=$(comm -13 <(echo "$before") <(echo "$after") | sed 's/^package://')

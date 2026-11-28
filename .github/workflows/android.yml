@@ -12,13 +12,13 @@ on:
         required: false
         default: "34"
       latitude:
-        description: "GPS latitude (default: La Mirada Plaza, New Cairo 2G24+CC)"
+        description: "GPS latitude (optional)"
         required: false
-        default: "30.001062"
+        default: ""
       longitude:
-        description: "GPS longitude (default: La Mirada Plaza, New Cairo 2G24+CC)"
+        description: "GPS longitude (optional)"
         required: false
-        default: "31.506062"
+        default: ""
       record_seconds:
         description: "Screen-record length in seconds (0 = off, max 180)"
         required: false
@@ -42,8 +42,8 @@ jobs:
         env:
           APK_URLS: ${{ inputs.apk_urls }}
           RECORD_SECONDS: ${{ inputs.record_seconds }}
-          LATITUDE: ${{ inputs.latitude || vars.LATITUDE || '30.001062' }}
-          LONGITUDE: ${{ inputs.longitude || vars.LONGITUDE || '31.506062' }}
+          LATITUDE: ${{ inputs.latitude }}
+          LONGITUDE: ${{ inputs.longitude }}
         with:
           api-level: ${{ inputs.api_level || '34' }}
           arch: x86_64
